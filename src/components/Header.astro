@@ -26,7 +26,7 @@ const navLinks: NavLink[] = [
     ],
   },
   { label: 'Animal & Agricultural', href: '/animal-agricultural-flooring' },
-  { label: 'About', href: '/about-us' },
+  { label: 'Downloads', href: '/downloads' },
   { label: 'Contact', href: '/contact' },
 ];
 
@@ -49,11 +49,11 @@ const linkBase =
       <span class="grid h-9 w-9 place-items-center rounded bg-amber-400 font-heading text-lg font-extrabold leading-none text-charcoal-900">
         RZ
       </span>
-      <span class="font-heading text-base font-bold uppercase tracking-[0.14em]">Rukn Al Zain</span>
+      <span class="whitespace-nowrap font-heading text-base font-bold uppercase tracking-[0.14em]">Rukn Al Zain</span>
     </a>
 
     {/* Desktop navigation */}
-    <nav class="hidden items-center gap-1 md:flex" aria-label="Primary">
+    <nav class="hidden items-center whitespace-nowrap lg:flex xl:gap-1" aria-label="Primary">
       {
         navLinks.map((link) =>
           link.children ? (
@@ -63,7 +63,7 @@ const linkBase =
                 aria-current={isGroupActive(link) ? 'page' : undefined}
                 aria-haspopup="true"
                 class:list={[
-                  'relative flex items-center gap-1 px-3 py-2',
+                  'relative flex items-center gap-1 px-2 py-2 xl:px-3',
                   linkBase,
                   isGroupActive(link) && 'text-white',
                 ]}
@@ -80,7 +80,7 @@ const linkBase =
                   <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
                 </svg>
                 {isGroupActive(link) && (
-                  <span class="absolute inset-x-3 -bottom-px h-[3px] bg-amber-400" aria-hidden="true" />
+                  <span class="absolute inset-x-2 -bottom-px xl:inset-x-3 h-[3px] bg-amber-400" aria-hidden="true" />
                 )}
               </a>
               <ul
@@ -107,11 +107,11 @@ const linkBase =
             <a
               href={link.href}
               aria-current={isActive(link.href) ? 'page' : undefined}
-              class:list={['relative px-3 py-2', linkBase, isActive(link.href) && 'text-white']}
+              class:list={['relative px-2 py-2 xl:px-3', linkBase, isActive(link.href) && 'text-white']}
             >
               {link.label}
               {isActive(link.href) && (
-                <span class="absolute inset-x-3 -bottom-px h-[3px] bg-amber-400" aria-hidden="true" />
+                <span class="absolute inset-x-2 -bottom-px xl:inset-x-3 h-[3px] bg-amber-400" aria-hidden="true" />
               )}
             </a>
           )
@@ -121,13 +121,13 @@ const linkBase =
 
     <a
       href="/contact"
-      class="hidden items-center rounded bg-amber-400 px-4 py-2 text-sm font-semibold text-charcoal-900 transition-colors hover:bg-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-charcoal-700 md:inline-flex"
+      class="hidden items-center whitespace-nowrap rounded bg-amber-400 px-4 py-2 text-sm font-semibold text-charcoal-900 transition-colors hover:bg-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-charcoal-700 lg:inline-flex"
     >
       Request a Quote
     </a>
 
     {/* Mobile navigation — zero-JS native disclosure */}
-    <details class="group relative md:hidden">
+    <details class="group relative lg:hidden">
       <summary
         class="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded border border-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 [&::-webkit-details-marker]:hidden"
         aria-label="Toggle navigation menu"

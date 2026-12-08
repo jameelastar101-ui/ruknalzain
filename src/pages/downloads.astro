@@ -1,0 +1,422 @@
+---
+/**
+ * /downloads — brochures, catalogues and product sheets (PDF).
+ *
+ * Zero JS: the category filter is a native radio group + CSS :has(). Every card
+ * stays in the DOM, and without :has() support all cards simply remain visible.
+ *
+ * Summaries are written from the text layer of each PDF in public/downloads.
+ * When a PDF is replaced, re-check its summary and page count here. File size is
+ * read at build time, so a missing or renamed PDF fails the build.
+ *
+ * Organization JSON-LD comes from BaseLayout, BreadcrumbList from Breadcrumbs
+ * and FAQPage from Faq.
+ */
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Breadcrumbs from '@components/Breadcrumbs.astro';
+import Faq from '@components/Faq.astro';
+
+type Category = 'acoustic' | 'gym' | 'stable';
+interface Doc {
+  file: string;
+  category: Category;
+  type: 'Brochure' | 'Catalogue' | 'Product Sheet';
+  title: string;
+  pages: number;
+  summary: string;
+  covers: string[];
+}
+
+const docs: Doc[] = [
+  {
+    file: 'Rukn Al Zain Acoustic Catalogue.pdf',
+    category: 'acoustic',
+    type: 'Catalogue',
+    title: 'Acoustic Catalogue: Floor & Wall Solutions',
+    pages: 8,
+    summary:
+      'The acoustic range for civil and architectural projects, with technical properties for the vinyl and wall barriers.',
+    covers: [
+      'Zain SF, ESF and RSF acoustic floor underlay',
+      'Zain RSF floating floor system: 50 mm air gap, 70 mm total thickness',
+      'Zain HDM mass loaded vinyl barrier, 2–4 mm, 8 kg/m²',
+      'Zain SLM wall barrier, 25 mm, 5 kg/m², with STC and Rw wall assembly ratings',
+      'Zain gym and sports flooring: HIIT, PUZZLE, STAR and DYNAMIC+',
+    ],
+  },
+  {
+    file: 'Rukn Al Zain Acoustic Products.pdf',
+    category: 'acoustic',
+    type: 'Product Sheet',
+    title: 'Acoustic Range at a Glance',
+    pages: 1,
+    summary: 'A one-page overview of the floor and wall acoustic products, for quick shortlisting.',
+    covers: [
+      'Zain SF, ESF and RSF underlay and the Zain RSF floating floor',
+      'Zain HDM: roll 1350 mm × 3 m or 5 m; tested wall assembly STC 58, Rw 55',
+      'Zain SLM: fire Class 0 (BS 476), Class A (ASTM E84); wall assembly STC 62, Rw 60',
+      'Zain gym and sports rolls and tiles',
+    ],
+  },
+  {
+    file: 'Rukn Al Zain Accoustic Catalogue RSF SF ESF.pdf',
+    category: 'acoustic',
+    type: 'Catalogue',
+    title: 'Acoustic Floor Underlay Catalogue: RSF, SF & ESF',
+    pages: 10,
+    summary:
+      'The detailed underlay document for specifiers: technical data with test standards, floor build-ups and installation details for impact sound control.',
+    covers: [
+      'ZainAcoustic RSF: 2–12 mm direct, 2–20 mm under screed, maximum load 3000 kg/m²',
+      'ZainAcoustic SF: 3, 5, 8, 10 mm; ESF: 3, 5, 8, 10, 13 mm; both 400 kg/m²',
+      'IIC 52–77 (RSF) and IIC 54–60 (SF) to ASTM E2179, depending on floor build-up',
+      'RSF roll size chart, under-screed and direct-lay sections, perimeter tape',
+    ],
+  },
+  {
+    file: 'Rukn Al Zain Accoustic Products RSF SF ESF.pdf',
+    category: 'acoustic',
+    type: 'Product Sheet',
+    title: 'Acoustic Floor Underlay Sheet: RSF, SF & ESF',
+    pages: 1,
+    summary: 'A one-page comparison of the three underlays to help choose by thickness and load.',
+    covers: [
+      'Material, thickness and maximum load for RSF, SF and ESF',
+      'IIC ranges for RSF and SF; dynamic stiffness for ESF',
+      'Applications: apartments, hotels, offices, hospitals, schools, gyms, studios',
+    ],
+  },
+  {
+    file: 'RZ-Gym-Brochure.pdf',
+    category: 'gym',
+    type: 'Brochure',
+    title: 'RZ Gym Flooring Collection 2026',
+    pages: 25,
+    summary:
+      'The full gym brochure, with descriptions, sizes, thicknesses and colours for tiles, rolls, turf and finishing accessories.',
+    covers: [
+      'Tiles: RZ Interlock, Square, Duo Active, Duo Performance, Infinity (7 mm), Extreme (15 mm)',
+      'Rolls: Active and Performance, 1.2 × 10 m, in 6, 8 and 10 mm',
+      'Puzzle tiles, Turf Fit (20–50 mm) and Sled Track (15 mm)',
+      'Edges, corners, glass protector (curb stone) and skirting',
+      'Fire retardant, anti-UV, anti-fungal, surfacing safety and slip resistance certification',
+    ],
+  },
+  {
+    file: 'RZ gym products.pdf',
+    category: 'gym',
+    type: 'Product Sheet',
+    title: 'Gym Flooring Range at a Glance',
+    pages: 1,
+    summary: 'A one-page index of the RZ gym flooring products and accessories.',
+    covers: [
+      'RZ tiles and puzzle tiles',
+      'RZ Active Rolls and Performance Rolls',
+      'RZ Turf Fit and Sled Track',
+      'Edges, corner, glass protector and skirting',
+    ],
+  },
+  {
+    file: 'Rukn Al Zain Stable Catalog.pdf',
+    category: 'stable',
+    type: 'Catalogue',
+    title: 'Stable & Farm Flooring Catalogue',
+    pages: 17,
+    summary:
+      'Rubber flooring for stables, farms and animal walkways, with a zone-by-zone placement guide, sizes, thicknesses and installation notes.',
+    covers: [
+      'Bubble Top, Hammer Top and Stable Grip mats in 10, 14, 17 and 20 mm',
+      'Dog Bone pavers (20–60 mm) and Hexagon pavers (25–50 mm)',
+      'Edge Mat (13 mm), Link Mat (14 mm) and Interlock tiles (10–30 mm)',
+      'Certifications, including DLG testing for Bubble Top',
+    ],
+  },
+  {
+    file: 'Rukn AlZAin Stable Products.pdf',
+    category: 'stable',
+    type: 'Product Sheet',
+    title: 'Stable & Farm Range at a Glance',
+    pages: 1,
+    summary: 'A one-page index of the animal and agricultural rubber flooring products.',
+    covers: [
+      'Bubble Top, Hammer Top and Stable Grip mats',
+      'Dog Bone and Hexagon pavers',
+      'Link Mat, Interlock and Edge Mat',
+    ],
+  },
+];
+
+const formatSize = (file: string) => {
+  const bytes = statSync(join(process.cwd(), 'public', 'downloads', file)).size;
+  return bytes >= 1024 * 1024
+    ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
+    : `${Math.round(bytes / 1024)} KB`;
+};
+
+const categories: { id: Category; label: string; blurb: string }[] = [
+  {
+    id: 'acoustic',
+    label: 'Acoustic Flooring',
+    blurb: 'Acoustic underlay, floating floor and wall barrier documents for contractors and architects.',
+  },
+  {
+    id: 'gym',
+    label: 'Gym Flooring',
+    blurb: 'Rubber tiles, rolls, turf and accessories for gym owners and fit-out teams.',
+  },
+  {
+    id: 'stable',
+    label: 'Horse Stable Flooring',
+    blurb: 'Stable mats and pavers for stable, farm and animal walkway operators.',
+  },
+];
+
+const groups = categories.map((c) => ({
+  ...c,
+  docs: docs
+    .filter((d) => d.category === c.id)
+    .map((d) => ({ ...d, size: formatSize(d.file), href: `/downloads/${encodeURIComponent(d.file)}` })),
+}));
+
+const filters = [
+  { id: 'all', label: 'All', count: docs.length },
+  ...groups.map((g) => ({ id: g.id, label: g.label, count: g.docs.length })),
+];
+
+const hubs = [
+  {
+    label: 'Acoustic Flooring',
+    links: [
+      { name: 'Acoustic & soundproofing flooring', href: '/acoustic-soundproofing-flooring' },
+      { name: 'Acoustic underlay', href: '/acoustic-underlay' },
+    ],
+  },
+  {
+    label: 'Gym Flooring',
+    links: [
+      { name: 'Gym & fitness flooring', href: '/gym-fitness-flooring' },
+      { name: 'Rubber gym tiles', href: '/rubber-gym-tiles' },
+      { name: 'Gym flooring rolls', href: '/gym-flooring-rolls' },
+    ],
+  },
+  {
+    label: 'Horse Stable Flooring',
+    links: [
+      { name: 'Animal & agricultural flooring', href: '/animal-agricultural-flooring' },
+      { name: 'Horse mats', href: '/horse-mats' },
+      { name: 'Outdoor pavers', href: '/outdoor-pavers' },
+    ],
+  },
+];
+
+const faqs = [
+  {
+    question: 'Are the Rukn Al Zain brochures and catalogues free to download as PDF?',
+    answer: `Yes. All ${docs.length} Rukn Al Zain documents on this page are free PDFs that you can view in your browser or download, with no sign-up or form.`,
+  },
+  {
+    question: 'What is the difference between a brochure, a catalogue and a product sheet?',
+    answer:
+      'A brochure or catalogue is a multi-page document with product descriptions, sizes, thicknesses and, for acoustic products, technical data. A product sheet is a one-page overview of a range, useful for shortlisting or forwarding to a client.',
+  },
+  {
+    question: 'How do I request a free sample or a quote?',
+    answer:
+      'Send your project details through the contact page, or message Rukn Al Zain General Trading LLC on WhatsApp or phone at +971505698195. Include the product name, thickness, area in square metres and your emirate.',
+  },
+  {
+    question: 'Do you deliver across Dubai and the rest of the UAE?',
+    answer:
+      'Yes. Rukn Al Zain supplies all seven emirates: Dubai, Abu Dhabi, Sharjah, Ajman, Ras Al Khaimah, Umm Al Quwain and Fujairah. Delivery timing is confirmed with your quote.',
+  },
+];
+
+const whatsappHref = `https://wa.me/971505698195?text=${encodeURIComponent(
+  'Hello Rukn Al Zain, I have been looking at your brochures and would like a free sample and quote.',
+)}`;
+
+const container = 'mx-auto max-w-content px-4 sm:px-6 lg:px-8';
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2';
+const primaryCta = `inline-flex min-h-11 items-center justify-center rounded bg-amber-400 px-5 py-3 font-semibold text-charcoal-900 transition-colors hover:bg-amber-500 focus-visible:ring-amber-400 focus-visible:ring-offset-charcoal-700 ${focusRing}`;
+const ghostCta = `inline-flex min-h-11 items-center justify-center rounded border border-white/25 px-5 py-3 font-semibold text-white transition-colors hover:border-white/60 focus-visible:ring-amber-400 focus-visible:ring-offset-charcoal-700 ${focusRing}`;
+---
+
+<BaseLayout
+  title="Rubber Flooring Brochures & Catalogues PDF | Rukn Al Zain"
+  description="Download brochures and product catalogues for gym flooring, acoustic flooring, and horse stable flooring from Rukn Al Zain in Dubai and across the UAE."
+  canonical="/downloads"
+>
+  <article class="dl-page">
+    <div class="border-b border-industrial-300 bg-industrial-100">
+      <div class={`${container} py-4`}>
+        <Breadcrumbs trail={[{ name: 'Home', href: '/' }, { name: 'Brochures & Catalogues' }]} />
+      </div>
+    </div>
+
+    <header class="bg-charcoal-700 text-white">
+      <div class={`${container} py-14 sm:py-16`}>
+        <h1 class="max-w-4xl text-3xl font-extrabold text-white sm:text-5xl">
+          Product Brochures &amp; Catalogues PDF Downloads — Rukn Al Zain
+        </h1>
+        <p class="mt-5 max-w-2xl border-l-[3px] border-amber-400 pl-4 text-lg text-industrial-100">
+          Contractors, architects, gym owners, and farm and stable operators across Dubai and the UAE
+          can view and download official Rukn Al Zain brochures and product catalogues for acoustic
+          flooring, gym flooring and horse stable flooring.
+        </p>
+        <div class="mt-7 flex flex-wrap gap-3">
+          <a href="/contact" class={primaryCta}>Request Free Sample &amp; Quote</a>
+          <a href={whatsappHref} target="_blank" rel="noopener noreferrer" class={ghostCta}>
+            WhatsApp Now
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <fieldset class="border-b border-industrial-300 bg-white">
+      <legend class="sr-only">Filter documents by category</legend>
+      <div class={`${container} flex flex-wrap gap-2 py-4`}>
+        {
+          filters.map((f) => (
+            <label class="cursor-pointer">
+              <input
+                type="radio"
+                name="dl-filter"
+                id={`dl-${f.id}`}
+                class="peer sr-only"
+                checked={f.id === 'all'}
+              />
+              <span class="inline-flex min-h-11 items-center gap-2 rounded border border-industrial-300 px-4 text-sm font-semibold text-charcoal transition-colors hover:border-charcoal-300 peer-checked:border-amber-400 peer-checked:bg-amber-400 peer-checked:text-charcoal-900 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-700 peer-focus-visible:ring-offset-2">
+                {f.label}
+                <span class="tabular-nums opacity-70">({f.count})</span>
+              </span>
+            </label>
+          ))
+        }
+      </div>
+    </fieldset>
+
+    {
+      groups.map((g) => (
+        <section
+          data-cat={g.id}
+          aria-labelledby={`${g.id}-h`}
+          class="border-b border-industrial-300 bg-industrial-100 py-12 sm:py-14"
+        >
+          <div class={container}>
+            <h2 id={`${g.id}-h`} class="text-2xl font-bold">
+              {g.label}
+            </h2>
+            <p class="mt-2 max-w-3xl text-charcoal-600">{g.blurb}</p>
+
+            <ul class="mt-8 grid gap-6 lg:grid-cols-2">
+              {g.docs.map((d) => (
+                <li class="flex">
+                  <article class="flex w-full flex-col rounded border border-industrial-300 bg-white shadow-card transition-shadow hover:shadow-lift">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-industrial-300 px-5 py-3 text-xs font-semibold uppercase tracking-wider">
+                      <span class="border-l-[3px] border-amber-400 pl-2 text-charcoal">{g.label}</span>
+                      <span class="text-charcoal-500">{d.type} — PDF</span>
+                    </div>
+
+                    <div class="flex flex-1 flex-col p-5">
+                      <h3 class="text-lg font-bold">{d.title}</h3>
+                      <p class="mt-2 text-sm text-charcoal-600">{d.summary}</p>
+                      <ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-charcoal-600 marker:text-amber-600">
+                        {d.covers.map((c) => (
+                          <li>{c}</li>
+                        ))}
+                      </ul>
+
+                      <div class="mt-auto pt-5">
+                        <p class="border-t border-industrial-300 pt-3 text-sm tabular-nums text-charcoal-500">
+                          {d.pages} {d.pages === 1 ? 'page' : 'pages'} · {d.size}
+                        </p>
+                        <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+                          <a
+                            href={d.href}
+                            download={d.file}
+                            class={`inline-flex min-h-11 items-center gap-2 rounded bg-charcoal-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-charcoal-900 focus-visible:ring-amber-700 ${focusRing}`}
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-amber-400" aria-hidden="true">
+                              <path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" />
+                            </svg>
+                            Download PDF<span class="sr-only">: {d.title}</span>
+                          </a>
+                          <a
+                            href={d.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class={`inline-flex min-h-11 items-center rounded text-sm font-semibold text-amber-700 underline-offset-4 hover:underline focus-visible:ring-amber-700 ${focusRing}`}
+                          >
+                            View PDF<span class="sr-only">: {d.title} (opens in a new tab)</span>
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ))
+    }
+
+    <section aria-labelledby="hubs-h" class="bg-white py-14">
+      <div class={container}>
+        <h2 id="hubs-h" class="text-2xl font-bold">Explore the flooring ranges</h2>
+        <div class="mt-8 grid gap-8 sm:grid-cols-3">
+          {
+            hubs.map((h) => (
+              <nav aria-label={`${h.label} pages`} class="border-t-[3px] border-charcoal-700 pt-4">
+                <h3 class="font-bold">{h.label}</h3>
+                <ul class="mt-2">
+                  {h.links.map((l) => (
+                    <li class="border-b border-industrial-300">
+                      <a
+                        href={l.href}
+                        class={`flex min-h-11 items-center justify-between gap-3 rounded text-sm font-medium text-charcoal-600 hover:text-amber-700 focus-visible:ring-amber-700 ${focusRing}`}
+                      >
+                        {l.name}
+                        <span aria-hidden="true">&rarr;</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="cta-h" class="bg-charcoal-700 text-white">
+      <div class={`${container} flex flex-wrap items-center justify-between gap-6 py-12`}>
+        <div class="max-w-xl">
+          <h2 id="cta-h" class="text-2xl font-bold text-white">Found the product you need?</h2>
+          <p class="mt-3 text-industrial-200">
+            Send us the product name, thickness, area and emirate, and ask for a sample to check on
+            site.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <a href="/contact" class={primaryCta}>Request Free Sample &amp; Quote</a>
+          <a href={whatsappHref} target="_blank" rel="noopener noreferrer" class={ghostCta}>
+            WhatsApp Now
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <Faq faqs={faqs} />
+  </article>
+</BaseLayout>
+
+<style is:global>
+  .dl-page:has(#dl-acoustic:checked) section[data-cat]:not([data-cat='acoustic']),
+  .dl-page:has(#dl-gym:checked) section[data-cat]:not([data-cat='gym']),
+  .dl-page:has(#dl-stable:checked) section[data-cat]:not([data-cat='stable']) {
+    display: none;
+  }
+</style>
