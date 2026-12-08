@@ -20,10 +20,6 @@
   status = 301
   force = true
 
-# Astro emits pages as files (trailingSlash: 'never', build.format: 'file').
-# Keep Netlify from forcing a trailing slash so URLs stay canonical.
-[[redirects]]
-  from = "/*/"
-  to = "/:splat"
-  status = 301
-  force = false
+# Do not add a "/*/" -> "/:splat" rule to strip trailing slashes. Netlify ignores
+# the trailing slash when matching, so it also matches "/missing-page" and sends
+# it to itself in an endless 301 loop instead of serving 404.html.
